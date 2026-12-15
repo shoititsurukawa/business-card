@@ -1,0 +1,11 @@
+# Personal details and everything built from them: kept off GitHub
+details.tex
+card-*.pdf
+card-preview.png
+
+# LaTeX build by-products
+*.aux
+*.log
+*.synctex.gz
+*.out
+build-output.txt

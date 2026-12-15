@@ -1,0 +1,106 @@
+% =========================================================================
+%  Business card inspired by Patrick Bateman's card in American Psycho (2000)
+%  -------------------------------------------------------------------------
+%  Size   : 90 x 50 mm (Brazilian standard)
+%  Type   : EB Garamond Medium, capitals + small caps, old-style figures
+%  Ink    : one colour, 100 % K (black) -- the bone colour is the paper
+%  Engine : XeLaTeX. Run build.ps1 to produce all three versions:
+%     card-print.pdf    trim size, black only  -> send this to the printer
+%     card-marks.pdf    same card on a larger sheet with crop marks
+%     card-preview.pdf  on-screen mock-up on bone paper (do NOT print it)
+%  The text comes from details.tex (private) or details.example.tex.
+% =========================================================================
+\providecommand\cardmode{print}   % print | marks | preview
+
+\documentclass[border=0pt]{standalone}
+\usepackage{etoolbox}
+\ifdefstring{\cardmode}{preview}{\usepackage{xcolor}}{\usepackage[cmyk]{xcolor}}
+\usepackage{fontspec}
+\usepackage{tikz}
+
+% ------------------------------------------------------------------ content
+% The text on the card lives in details.tex, which is kept out of git.
+% Without it, the placeholders in details.example.tex are used.
+\providecommand\detailsfile{details}
+\IfFileExists{\detailsfile.tex}{\input{\detailsfile.tex}}{\input{details.example.tex}}
+
+% ------------------------------------------------------------------ colours
+\definecolor{ink}{cmyk}{0,0,0,1}             % 100 % K, the only ink
+\definecolor{bone}{RGB}{227,218,201}         % preview only (it is the paper)
+\definecolor{previewink}{RGB}{30,28,26}      % preview only
+
+% ------------------------------------------------------------------ type
+\setmainfont{EBGaramond}[
+  Extension   = .otf,
+  UprightFont = *-Medium,
+  Numbers     = OldStyle,
+]
+% \caps{<size pt>}{<tracking, % of size>}{<text>}
+% Caps + small caps with letter-spacing. (XeTeX adds the tracking only
+% between letters, not after the last one, so alignment stays exact.)
+\newcommand\caps[3]{{%
+  \fontsize{#1}{#1}\selectfont\addfontfeature{LetterSpace=#2}\scshape #3}}
+% \lc{<size pt>}{<tracking>}{<text>}: the same, in ordinary lowercase.
+\newcommand\lc[3]{{%
+  \fontsize{#1}{#1}\selectfont\addfontfeature{LetterSpace=#2}#3}}
+
+% ------------------------------------------------------------------ layout
+% All positions in mm from the card's bottom-left corner (baselines).
+\def\cardW{90}  \def\cardH{50}
+\def\margin{5}                  % left/right margin
+\def\topBase{43.3}              % baseline of the top row (e-mail, organisation)
+\def\secondBase{40.0}           % baseline of the second row (phone, acronym)
+\def\nameBase{25.0}             % baseline of the name
+\def\roleBase{20.8}             % baseline of the title
+\def\addrBase{5.4}              % baseline of the address line
+
+\ifdefstring{\cardmode}{marks}{\def\slug{14}}{\def\slug{0}}
+\newif\ifpreview
+\ifdefstring{\cardmode}{preview}{\previewtrue}{\previewfalse}
+
+% \say{<x,y>}{<anchor>}{<text>}: one line of type. In the preview it also
+% draws a faint highlight under the letters to suggest letterpress impression.
+\newcommand\say[3]{%
+  \ifpreview
+    \node[anchor=#2, text=white, opacity=.6, yshift=-.13mm] at (#1) {#3};
+    \node[anchor=#2, text=previewink] at (#1) {#3};
+  \else
+    \node[anchor=#2, text=ink] at (#1) {#3};
+  \fi}
+
+\begin{document}
+\begin{tikzpicture}[x=1mm, y=1mm,
+                    every node/.style={inner sep=0pt, outer sep=0pt}]
+  % page size: the card itself, or the card plus a slug for crop marks
+  \path[use as bounding box] (-\slug,-\slug) rectangle (\cardW+\slug, \cardH+\slug);
+  \ifpreview \fill[bone] (0,0) rectangle (\cardW,\cardH); \fi
+
+  % --- top left: e-mail (lowercase) and telephone
+  \say{\margin,\topBase}{base west}{\lc{6.5}{3}{\Email}}
+  \say{\margin,\secondBase}{base west}{\caps{6.5}{6}{\Phone}}
+
+  % --- top right: institution
+  \say{\cardW-\margin,\topBase}{base east}{\caps{6.5}{6}{\OrgLine}}
+  \say{\cardW-\margin,\secondBase}{base east}{\caps{6.5}{10}{\Org}}
+
+  % --- centre: name and title
+  \say{\cardW/2,\nameBase}{base}{\caps{10}{8}{\Name}}
+  \say{\cardW/2,\roleBase}{base}{\caps{7.5}{10}{\Role}}
+
+  % --- bottom: address
+  \say{\cardW/2,\addrBase}{base}{\caps{6.5}{6}{\Address}}
+
+  % --- crop marks and job note (marks version only)
+  \ifdefstring{\cardmode}{marks}{%
+    \foreach \cx/\cy/\sx/\sy in {0/0/-1/-1, \cardW/0/1/-1,
+                                 0/\cardH/-1/1, \cardW/\cardH/1/1}{
+      \draw[ink, line width=.25pt] ({\cx+3*\sx},\cy) -- ({\cx+9*\sx},\cy);
+      \draw[ink, line width=.25pt] (\cx,{\cy+3*\sy}) -- (\cx,{\cy+9*\sy});
+    }
+    \node[anchor=base, text=ink, font=\fontsize{5.5}{6}\selectfont]
+      at (\cardW/2,-8)
+      {Trim 90 × 50 mm \textperiodcentered\ 1 colour: 100\,\% K
+       \textperiodcentered\ no bleed \textperiodcentered\ letterpress};
+  }{}
+\end{tikzpicture}
+\end{document}
