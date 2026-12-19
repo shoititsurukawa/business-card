@@ -1,7 +1,7 @@
 # Personal details and everything built from them: kept off GitHub
 details.tex
 card-*.pdf
-card-preview.png
+card-*.png
 
 # LaTeX build by-products
 *.aux

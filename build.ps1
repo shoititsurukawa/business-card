@@ -2,10 +2,12 @@
 # Run from PowerShell:  .\build.ps1
 #
 #   card-print.pdf, card-marks.pdf, card-preview.pdf/.png
-#       your card, from details.tex (or the placeholders if it is missing).
-#       These are kept out of git because they show your details.
-#   example-preview.png
-#       the card with the placeholders from details.example.tex, for the README.
+#       the front of your card, from details.tex (or the placeholders if it is
+#       missing). Kept out of git because they show your details.
+#   card-back-print.pdf, card-back-marks.pdf, card-back-preview.pdf/.png
+#       the optional back with the QR code. Also kept out of git.
+#   example-preview.png, example-back-preview.png
+#       front and back with the placeholders from details.example.tex, for the README.
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
@@ -19,12 +21,22 @@ function Invoke-Card($job, $setup) {
 }
 
 if (-not (Test-Path details.tex)) { Write-Warning 'details.tex not found: using the placeholders' }
-foreach ($mode in 'print', 'marks', 'preview') { Invoke-Card "card-$mode" "\def\cardmode{$mode}" }
-& $pdftoppm -png -r 600 -singlefile card-preview.pdf card-preview
 
-Invoke-Card 'example-preview' '\def\cardmode{preview}\def\detailsfile{details.example}'
-& $pdftoppm -png -r 300 -singlefile example-preview.pdf example-preview
-Remove-Item example-preview.pdf
+foreach ($side in 'front', 'back') {
+    $suffix = if ($side -eq 'back') { '-back' } else { '' }
+    foreach ($mode in 'print', 'marks', 'preview') {
+        Invoke-Card "card$suffix-$mode" "\def\cardside{$side}\def\cardmode{$mode}"
+    }
+    & $pdftoppm -png -r 600 -singlefile "card$suffix-preview.pdf" "card$suffix-preview"
+
+    Invoke-Card "example$suffix-preview" "\def\cardside{$side}\def\cardmode{preview}\def\detailsfile{details.example}"
+    & $pdftoppm -png -r 300 -singlefile "example$suffix-preview.pdf" "example$suffix-preview"
+    Remove-Item "example$suffix-preview.pdf"
+}
 
 Remove-Item *.aux, *.log -ErrorAction SilentlyContinue
-Write-Host 'Done: card-print.pdf, card-marks.pdf, card-preview.pdf/.png, example-preview.png'
+Write-Host 'Done: card-*.pdf/.png (front), card-back-*.pdf/.png (back), example-*.png'
+
+if ((Test-Path details.tex) -and (Select-String -Path details.tex -Pattern '/in/your-name' -Quiet)) {
+    Write-Warning 'The QR code still has the PLACEHOLDER link. Set \ProfileURL in details.tex before printing the back.'
+}

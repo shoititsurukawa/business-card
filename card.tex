@@ -8,15 +8,18 @@
 %     card-print.pdf    trim size, black only  -> send this to the printer
 %     card-marks.pdf    same card on a larger sheet with crop marks
 %     card-preview.pdf  on-screen mock-up on bone paper (do NOT print it)
+%  The same three exist for the optional back with a QR code: card-back-*.
 %  The text comes from details.tex (private) or details.example.tex.
 % =========================================================================
 \providecommand\cardmode{print}   % print | marks | preview
+\providecommand\cardside{front}   % front | back (QR code)
 
 \documentclass[border=0pt]{standalone}
 \usepackage{etoolbox}
 \ifdefstring{\cardmode}{preview}{\usepackage{xcolor}}{\usepackage[cmyk]{xcolor}}
 \usepackage{fontspec}
 \usepackage{tikz}
+\usepackage{qrcode}
 
 % ------------------------------------------------------------------ content
 % The text on the card lives in details.tex, which is kept out of git.
@@ -53,10 +56,17 @@
 \def\nameBase{25.0}             % baseline of the name
 \def\roleBase{20.8}             % baseline of the title
 \def\addrBase{5.4}              % baseline of the address line
+% Back: the code and its label are centred together. Keep at least 4 code
+% squares (~3 mm) clear around the code, or phones may not read it.
+\def\qrSize{25}                 % side of the QR code
+\def\qrBottom{15.25}            % bottom edge of the QR code
+\def\labelBase{9.75}            % baseline of the label under it
 
 \ifdefstring{\cardmode}{marks}{\def\slug{14}}{\def\slug{0}}
 \newif\ifpreview
 \ifdefstring{\cardmode}{preview}{\previewtrue}{\previewfalse}
+\newif\ifback
+\ifdefstring{\cardside}{back}{\backtrue}{\backfalse}
 
 % \say{<x,y>}{<anchor>}{<text>}: one line of type. In the preview it also
 % draws a faint highlight under the letters to suggest letterpress impression.
@@ -75,6 +85,11 @@
   \path[use as bounding box] (-\slug,-\slug) rectangle (\cardW+\slug, \cardH+\slug);
   \ifpreview \fill[bone] (0,0) rectangle (\cardW,\cardH); \fi
 
+  \ifback
+  % --- back: QR code and its label
+  \say{\cardW/2,\qrBottom}{south}{\qrcode[height=\qrSize mm, level=M]{\ProfileURL}}
+  \say{\cardW/2,\labelBase}{base}{\caps{6.5}{6}{\ProfileLabel}}
+  \else
   % --- top left: e-mail (lowercase) and telephone
   \say{\margin,\topBase}{base west}{\lc{6.5}{3}{\Email}}
   \say{\margin,\secondBase}{base west}{\caps{6.5}{6}{\Phone}}
@@ -89,6 +104,7 @@
 
   % --- bottom: address
   \say{\cardW/2,\addrBase}{base}{\caps{6.5}{6}{\Address}}
+  \fi
 
   % --- crop marks and job note (marks version only)
   \ifdefstring{\cardmode}{marks}{%
@@ -99,7 +115,8 @@
     }
     \node[anchor=base, text=ink, font=\fontsize{5.5}{6}\selectfont]
       at (\cardW/2,-8)
-      {Trim 90 × 50 mm \textperiodcentered\ 1 colour: 100\,\% K
+      {\ifback Back \textperiodcentered\ \fi
+       Trim 90 × 50 mm \textperiodcentered\ 1 colour: 100\,\% K
        \textperiodcentered\ no bleed \textperiodcentered\ letterpress};
   }{}
 \end{tikzpicture}
