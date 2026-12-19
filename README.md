@@ -10,9 +10,9 @@ This version is cleaned up: properly centred, even letter-spacing, no typos.
 
 ## Specifications
 
-| | |
+| Item | Details |
 |---|---|
-| Size | 90 × 50 mm (Brazilian standard), no bleed |
+| Size | 86 × 50 mm (credit-card width, fits wallet slots), no bleed |
 | Margins | 5 mm on all sides |
 | Typeface | EB Garamond Medium, caps + small caps, old-style figures |
 | Ink | 1 colour, 100 % K (black) |
